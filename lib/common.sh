@@ -7,16 +7,15 @@ say() { printf 'deepidle: %s\n' "$*"; }
 die() { say "$*"; exit 1; }
 run() { if [ -n "$R" ]; then echo "  (staging, skipped) $*"; else "$@"; fi; }
 tuned_dir() { if [ -d /etc/tuned/profiles ]; then echo /etc/tuned/profiles; else echo /etc/tuned; fi; }
-user_home() { [ -n "${DEEPIDLE_USER:-}" ] && [ "$DEEPIDLE_USER" != root ] && getent passwd "$DEEPIDLE_USER" | cut -d: -f6; }
 
-# Every file deepidle may install (relative to /). The uninstaller removes exactly these.
+# Every file deepidle may install (relative to /), plus those of earlier versions. Re-install and uninstall remove these.
 DEEPIDLE_FILES=(
   usr/local/sbin/deepidle-boot usr/local/sbin/deepidle-ethernet usr/local/bin/deepidle-ethernet-switch
   etc/systemd/system/deepidle-boot.service etc/systemd/system/deepidle-sleep.service
   etc/systemd/system/deepidle-ethernet-auto.service etc/systemd/system/deepidle-ethernet-on.service
   etc/systemd/system/deepidle-ethernet-off.service
-  etc/udev/rules.d/90-deepidle-charger.rules etc/polkit-1/rules.d/50-deepidle-ethernet.rules
-  usr/local/share/applications/deepidle-ethernet-on.desktop etc/xdg/autostart/deepidle-check.desktop
+  etc/udev/rules.d/90-deepidle-charger.rules etc/xdg/autostart/deepidle-check.desktop
+  usr/local/share/applications/deepidle-ethernet-on.desktop etc/polkit-1/rules.d/50-deepidle-ethernet.rules   # earlier versions
   etc/kernel/install.d/99-deepidle-entry.install "boot/loader/entries/$MID-deepidle.conf" boot/deepidle-acpi.cpio
   etc/NetworkManager/conf.d/90-deepidle-wifi-powersave.conf
 )

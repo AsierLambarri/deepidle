@@ -21,7 +21,7 @@ main() {   # everything is inside a function, so a partly downloaded script neve
   fi
   local sudo=""; [ "$(id -u)" = 0 ] || { sudo=sudo; echo "deepidle: asking for your password (sudo) to install system files"; }
   $sudo env DEEPIDLE_DRY_RUN="${DEEPIDLE_DRY_RUN:-}" DEEPIDLE_ONLY="${DEEPIDLE_ONLY:-}" DEEPIDLE_SKIP="${DEEPIDLE_SKIP:-}" \
-    DEEPIDLE_ROOT="${DEEPIDLE_ROOT:-}" DEEPIDLE_REPO_URL="$url" DEEPIDLE_USER="${SUDO_USER:-$(id -un)}" \
+    DEEPIDLE_ROOT="${DEEPIDLE_ROOT:-}" DEEPIDLE_REPO_URL="$url" \
     bash "$src/lib/install-root.sh" "$src"
 }
 main "$@"

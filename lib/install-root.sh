@@ -115,11 +115,9 @@ if has table || has hpet || has ssd-ltr; then
 fi
 if has ethernet || has ssd-ltr; then inst systemd/deepidle-sleep.service etc/systemd/system/deepidle-sleep.service 644; fi
 if has ethernet; then
-  inst sbin/deepidle-ethernet usr/local/sbin/deepidle-ethernet 755; inst bin/deepidle-ethernet-switch usr/local/bin/deepidle-ethernet-switch 755
-  for m in auto on off; do inst systemd/deepidle-ethernet-$m.service etc/systemd/system/deepidle-ethernet-$m.service 644; done
+  inst sbin/deepidle-ethernet usr/local/sbin/deepidle-ethernet 755
+  inst systemd/deepidle-ethernet-auto.service etc/systemd/system/deepidle-ethernet-auto.service 644
   inst udev/90-deepidle-charger.rules etc/udev/rules.d/90-deepidle-charger.rules 644
-  inst polkit/50-deepidle-ethernet.rules etc/polkit-1/rules.d/50-deepidle-ethernet.rules 644
-  inst applications/deepidle-ethernet-on.desktop usr/local/share/applications/deepidle-ethernet-on.desktop 644
 fi
 if has table; then
   mkdir -p "$R/boot"; python3 -I "$SRC/acpi/slimbook-executive-14-uc2/make-ssdt16-v3.py" "$R/boot/deepidle-acpi.cpio"

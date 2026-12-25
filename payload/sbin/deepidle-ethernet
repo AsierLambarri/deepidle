@@ -2,11 +2,11 @@
 # deepidle-ethernet: the Motorcomm YT6801 Ethernet chip blocks deep idle (package C10) and deep sleep (S0ix) whenever it
 # is switched on: its Linux driver has no runtime power management. So: on with the charger, off on battery and during sleep.
 #   auto       follow the charger (at boot and when the charger is plugged or unplugged)
-#   on / off   switch by hand (deepidle-ethernet-switch, "Ethernet on" launcher)
+#   on / off   switch by hand (root; e.g. sudo deepidle-ethernet on)
 #   pre-sleep  off before sleep;  post-wake  on again only if the charger is plugged in
 #   status     show the state (read-only)
 # "off" = the chip is removed from the PCI bus (its port then powers off); "on" = the bus is rescanned.
-# Automatic switching acts only when booted from the "· power fixes" entry; manual on/off work in any entry.
+# Automatic switching acts only when booted from the "· power fixes" entry; on/off by hand work in any entry.
 # Project and undo: @REPO_URL@
 set -u
 CONF=/etc/deepidle/deepidle.conf; RUN=/run/deepidle; D=/sys/bus/pci/devices

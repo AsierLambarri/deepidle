@@ -8,8 +8,6 @@ SRC=${1:?source directory}; . "$SRC/lib/common.sh"
 # Ethernet back on first (if it was switched off), while the scripts still exist
 [ -x /usr/local/sbin/deepidle-ethernet ] && { /usr/local/sbin/deepidle-ethernet on || true; }
 systemctl disable $DEEPIDLE_SERVICES >/dev/null 2>&1 || true
-h=$(user_home) || true
-[ -n "$h" ] && [ "$(readlink "$h/ethernet-switch.sh" 2>/dev/null)" = /usr/local/bin/deepidle-ethernet-switch ] && rm -f "$h/ethernet-switch.sh"
 rm -f "${DEEPIDLE_FILES[@]/#//}"
 if ppd_is_ours; then
   if [ -r /etc/deepidle/ppd.conf.orig ]; then cp /etc/deepidle/ppd.conf.orig /etc/tuned/ppd.conf; else printf '%s\n' "$STOCK_PPD" > /etc/tuned/ppd.conf; fi
