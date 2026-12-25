@@ -1,0 +1,7 @@
+# Raw measurement logs: kept locally, never published (may contain machine identifiers)
+research/raw/
+
+__pycache__/
+*.py[cod]
+*.swp
+*~
