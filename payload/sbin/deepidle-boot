@@ -1,0 +1,94 @@
+#!/bin/bash
+# deepidle-boot: one-shot power fixes. Runs once at boot (deepidle-boot.service) and "ssd" once after each wake.
+# Nothing keeps running.
+#   boot     record checks, stop the unused HPET counter, ignore the SSD's latency request
+#   ssd      only re-apply the SSD setting (after wake)
+#   status   show the state (read-only)
+# Each fix runs only if the installer enabled it for this machine (/etc/deepidle/deepidle.conf),
+# and only when booted from the "· power fixes" entry (kernel command line contains deepidle=on).
+# Project and undo: @REPO_URL@
+set -u
+CONF=/etc/deepidle/deepidle.conf; RUN=/run/deepidle; DBG=/sys/kernel/debug/pmc_core
+FEATURES=""; TABLE_BIOS=""; TABLE_SHA=""; SSD_MODEL=""; SSD_LTR=""
+[ -r $CONF ] && . $CONF
+has() { case " $FEATURES " in *" $1 "*) return 0 ;; esac; return 1; }
+log() { echo "deepidle: $*"; }
+MODE=${1:-boot}
+mkdir -p $RUN
+fixes_boot() { grep -qwE 'deepidle=on|powershock=on' /proc/cmdline; }   # powershock=on: entries made before the rename
+if [ "$MODE" != status ] && ! fixes_boot; then
+  log "normal boot entry (no deepidle=on): doing nothing"; echo stock > $RUN/state; exit 0
+fi
+
+ssd_ltr() {   # The SSD asks the chip to stay reachable within a few microseconds, which blocks package C10 at idle.
+  has ssd-ltr || return 0
+  local n m found=""
+  for n in /sys/class/nvme/nvme*; do m=$(xargs < "$n/model" 2>/dev/null); [ "$m" = "$SSD_MODEL" ] && found=1; done
+  [ -n "$found" ] || { log "no '$SSD_MODEL' SSD found: SSD setting skipped (re-check it for a new SSD)"; return 0; }
+  [ -w $DBG/ltr_ignore ] || { log "power controller interface not available (Secure Boot lockdown?): SSD setting skipped"; return 1; }
+  local idx; idx=$(awk -v n="$SSD_LTR" '$2==n {print $1; exit}' $DBG/ltr_show)
+  [ -n "$idx" ] || { log "$SSD_LTR not found (kernel changed?): SSD setting skipped"; return 1; }
+  grep -qE "^$idx\s+$SSD_LTR.*LTR_IGNORE: 1" $DBG/ltr_show && { log "SSD latency request already ignored"; return 0; }
+  echo "$idx" > $DBG/ltr_ignore
+  if grep -qE "^$idx\s+$SSD_LTR.*LTR_IGNORE: 1" $DBG/ltr_show; then log "SSD latency request now ignored (index $idx)"
+  else log "could not set the SSD setting"; return 1; fi
+}
+
+hpet_stop() {   # Linux doesn't use the HPET timer here, but its counter keeps a clock request alive and blocks S0ix.
+  has hpet || return 0
+  python3 -I - <<'PY'
+import mmap, os, struct, sys, time
+cs = '/sys/devices/system/clocksource/clocksource0/'
+if 'hpet' in open(cs + 'available_clocksource').read().split() or open(cs + 'current_clocksource').read().strip() == 'hpet':
+    print("deepidle: Linux uses the HPET as a clock: not touching it"); sys.exit(1)
+if 'hpet' in open('/proc/timer_list').read().lower():
+    print("deepidle: Linux uses the HPET as a timer: not touching it"); sys.exit(1)
+base = struct.unpack_from('<Q', open('/sys/firmware/acpi/tables/HPET', 'rb').read(), 44)[0]
+if not (0xFED00000 <= base <= 0xFEDFF000 and base % 4096 == 0):
+    print(f"deepidle: unexpected HPET address 0x{base:x}: not touching it"); sys.exit(1)
+try:
+    f = os.open('/dev/mem', os.O_RDWR | os.O_SYNC); m = mmap.mmap(f, 4096, offset=base)
+except OSError as e:
+    print(f"deepidle: cannot reach the HPET ({e.strerror}; Secure Boot lockdown?): skipped"); sys.exit(1)
+v = memoryview(m).cast('I')
+r64 = lambda o: v[o // 4] | (v[o // 4 + 1] << 32)
+g = v[0x10 // 4]
+if g == 0: print("deepidle: HPET counter already stopped"); sys.exit(0)
+if g != 1: print(f"deepidle: HPET config 0x{g:x}, expected 0x1: not touching it"); sys.exit(1)
+v[0x10 // 4] = g & ~1
+c1 = r64(0xF0); time.sleep(0.05); c2 = r64(0xF0)
+print(f"deepidle: HPET counter {'stopped' if c1 == c2 else 'STILL RUNNING'} (config 0x{v[0x10 // 4]:x})")
+sys.exit(0 if c1 == c2 else 1)
+PY
+}
+
+checks() {   # Warn (login notification) if the BIOS changed or the corrected table did not load.
+  has table || return 0
+  local b; b=$(cat /sys/class/dmi/id/bios_version)
+  if [ "$b" != "$TABLE_BIOS" ]; then
+    log "WARNING: BIOS is now '$b' (the table fix was made for $TABLE_BIOS): uninstall deepidle"; echo "$b" > $RUN/bios-changed
+  else rm -f $RUN/bios-changed; fi
+  local t=inactive f
+  for f in /sys/firmware/acpi/tables/SSDT*; do [ "$(sha256sum < "$f" | cut -c1-64)" = "$TABLE_SHA" ] && t=active; done
+  echo $t > $RUN/table; log "corrected ACPI table: $t"
+}
+
+hpet_state() {
+  python3 -I -c "
+import mmap, os, struct
+base = struct.unpack_from('<Q', open('/sys/firmware/acpi/tables/HPET', 'rb').read(), 44)[0]
+f = os.open('/dev/mem', os.O_RDONLY); m = mmap.mmap(f, 4096, prot=mmap.PROT_READ, offset=base)
+print('stopped' if int.from_bytes(m[0x10:0x14], 'little') & 1 == 0 else 'running')" 2>/dev/null || echo unknown
+}
+
+case "$MODE" in
+  boot) checks; hpet_stop; ssd_ltr; echo on > $RUN/state ;;
+  ssd) ssd_ltr ;;
+  status)
+    echo "enabled fixes: ${FEATURES:-none} | this boot: $(fixes_boot && echo '· power fixes entry' || echo 'normal entry (fixes off)')"
+    has table && echo "corrected ACPI table: $(cat $RUN/table 2>/dev/null || echo unknown) | BIOS: $(cat /sys/class/dmi/id/bios_version)$( [ -e $RUN/bios-changed ] && echo ' (CHANGED: uninstall deepidle)')"
+    has hpet && echo "HPET counter: $(hpet_state)"
+    has ssd-ltr && echo "SSD latency request ignored: $(awk -v n="$SSD_LTR" '$2==n {print $NF; exit}' $DBG/ltr_show 2>/dev/null | sed 's/1/yes/;s/0/no/')"
+    true ;;
+  *) echo "usage: $0 [boot|ssd|status]"; exit 2 ;;
+esac

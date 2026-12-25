@@ -1,0 +1,15 @@
+[Unit]
+Description=deepidle: Ethernet off before sleep, back after wake if charging; re-apply SSD setting after wake
+Documentation=@REPO_URL@
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/local/sbin/deepidle-ethernet pre-sleep
+ExecStop=-/usr/local/sbin/deepidle-boot ssd
+ExecStop=-/usr/local/sbin/deepidle-ethernet post-wake
+
+[Install]
+WantedBy=sleep.target

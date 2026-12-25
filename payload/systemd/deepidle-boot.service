@@ -1,0 +1,12 @@
+[Unit]
+Description=deepidle: one-shot power fixes at boot (stop unused HPET counter, ignore SSD latency request)
+Documentation=@REPO_URL@
+Requires=sys-kernel-debug.mount
+After=sys-kernel-debug.mount
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/deepidle-boot boot
+
+[Install]
+WantedBy=multi-user.target
