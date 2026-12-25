@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=deepidle check
+Comment=Warn at login if the BIOS changed or the corrected ACPI table did not load (deepidle)
+Exec=sh -c 'sleep 5; [ -e /run/deepidle/bios-changed ] && notify-send -u critical -i dialog-warning "Power fixes" "BIOS changed: uninstall deepidle (the table fix was made for the old BIOS)"; [ "$(cat /run/deepidle/state 2>/dev/null)" = on ] && [ "$(cat /run/deepidle/table 2>/dev/null)" = inactive ] && notify-send -i dialog-warning "Power fixes" "Corrected ACPI table not active this boot (sleep will drain more)"; true'
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-phase=2

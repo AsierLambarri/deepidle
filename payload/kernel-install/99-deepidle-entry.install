@@ -1,0 +1,31 @@
+#!/bin/bash
+# 99-deepidle-entry.install (kernel-install plugin): keep ONE extra boot entry "<OS> <version> (Linux X.Y.Z) · power fixes"
+# on the newest installed kernel: a copy of that kernel's normal entry plus deepidle=on (and the corrected ACPI table
+# first in the initrd list, if this machine uses it). Makes it the default. Normal entries are left untouched.
+# Runs when a kernel is installed or removed. Named 99-* so it runs after the distribution's 95-set-boot-entry,
+# which would otherwise move the default back to the new normal entry.
+# Project and undo: @REPO_URL@
+COMMAND="${1:-}"; KVER="${2:-}"
+R=${DEEPIDLE_ROOT:-}                                   # staging root, for tests only
+[ -r "$R/etc/deepidle/deepidle.conf" ] || exit 0
+ACPI_CPIO=""; . "$R/etc/deepidle/deepidle.conf"
+MID=$(cat "$R/etc/machine-id"); D="$R/boot/loader/entries"; E="$D/$MID-deepidle.conf"
+[ -d "$D" ] || exit 0
+newest=$(for f in "$D/$MID"-*.conf; do v=${f##*/$MID-}; v=${v%.conf}; echo "$v"; done \
+  | grep -vE '^(deepidle|powershock|acpitest|0-rescue)' | grep -v '~debug' \
+  | while read -r v; do [ "$COMMAND" = remove ] && [ "$v" = "$KVER" ] && continue; [ -f "$R/boot/vmlinuz-$v" ] && echo "$v"; done \
+  | sort -V | tail -1)
+[ -n "$newest" ] || exit 0
+OSNAME=$(. "$R/etc/os-release"; echo "${NAME% Linux} ${VERSION_ID:-}")
+awk -v title="$OSNAME (Linux ${newest%%-*}) · power fixes" -v ver="$newest.deepidle" -v cpio="$ACPI_CPIO" '
+  /^title /   { print "title " title; next }
+  /^version / { print "version " ver; next }
+  /^id /      { next }
+  /^initrd /  { if (cpio != "") { dir = $2; sub(/[^\/]*$/, "", dir); sub(/^initrd /, "initrd " dir cpio " ") } print; next }
+  /^options / { if (index($0, " $tuned_params")) sub(/ \$tuned_params/, " deepidle=on $tuned_params"); else $0 = $0 " deepidle=on"; print; next }
+  { print }' "$D/$MID-$newest.conf" > "$E.tmp" && mv "$E.tmp" "$E"
+[ -n "$R" ] && exit 0
+if command -v grub2-set-default >/dev/null; then grub2-set-default "$MID-deepidle"
+elif command -v bootctl >/dev/null; then bootctl set-default "$MID-deepidle.conf"
+fi
+exit 0
