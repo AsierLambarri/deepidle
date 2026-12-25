@@ -6,7 +6,7 @@ on short bursts, no extra network or UI latency.
 
 Researched and measured on a **Slimbook Executive 14** (`Executive-14-UC2`, Core Ultra 7 255H "Arrow Lake H",
 BIOS N.1.17GOS11, Kingston NV3 NVMe, Motorcomm YT6801 Ethernet) running **Fedora 45 KDE**, kernel 7.3.
-Measurement tool: [`powershock`](../powershock).
+Measurement tool: [`powershock`](https://github.com/AsierLambarri/powershock).
 
 | On battery | Stock | With deepidle |
 |---|---|---|
@@ -20,13 +20,13 @@ The full investigation, with every measurement: [`docs/findings/sleep-and-idle-i
 ## Install
 
 ```sh
-curl -fsSL https://github.com/OWNER/deepidle/raw/main/install.sh | bash
+curl -fsSL https://github.com/AsierLambarri/deepidle/raw/main/install.sh | bash
 ```
 
 To only see what would be installed on your machine, changing nothing:
 
 ```sh
-curl -fsSL https://github.com/OWNER/deepidle/raw/main/install.sh | DEEPIDLE_DRY_RUN=1 bash
+curl -fsSL https://github.com/AsierLambarri/deepidle/raw/main/install.sh | DEEPIDLE_DRY_RUN=1 bash
 ```
 
 Or from a clone: `./install.sh`. It asks for your password (sudo), detects each fix separately, prints the plan and
@@ -37,7 +37,7 @@ Then **restart**. The sleep fixes live in a separate boot entry, **"Fedora 45 (L
 becomes the default and follows kernel updates. The normal entries stay untouched (stock), so picking one of them in
 the boot menu gives a boot without these fixes.
 
-**Uninstall:** `curl -fsSL https://github.com/OWNER/deepidle/raw/main/uninstall.sh | bash`, then restart.
+**Uninstall:** `curl -fsSL https://github.com/AsierLambarri/deepidle/raw/main/uninstall.sh | bash`, then restart.
 **Do this before any BIOS update.**
 
 ## The fixes

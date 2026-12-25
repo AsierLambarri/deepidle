@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # deepidle uninstaller.
-#   curl -fsSL https://github.com/OWNER/deepidle/raw/main/uninstall.sh | bash
+#   curl -fsSL https://github.com/AsierLambarri/deepidle/raw/main/uninstall.sh | bash
 #   or, from a clone:  ./uninstall.sh
 main() {   # everything is inside a function, so a partly downloaded script never runs
   set -euo pipefail
-  local url="${DEEPIDLE_REPO_URL:-https://github.com/OWNER/deepidle}" ref="${DEEPIDLE_REF:-main}" src here=""
+  local url="${DEEPIDLE_REPO_URL:-https://github.com/AsierLambarri/deepidle}" ref="${DEEPIDLE_REF:-main}" src here=""
   here=$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" 2>/dev/null && pwd) || true
   if [ -n "$here" ] && [ -f "$here/lib/uninstall-root.sh" ]; then
     src=$here

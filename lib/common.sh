@@ -1,6 +1,6 @@
 # Shared by the deepidle installer and uninstaller (sourced, run as root).
 R=${DEEPIDLE_ROOT:-}                     # staging root: write files under it and run no system commands (tests)
-REPO_URL=${DEEPIDLE_REPO_URL:-https://github.com/OWNER/deepidle}
+REPO_URL=${DEEPIDLE_REPO_URL:-https://github.com/AsierLambarri/deepidle}
 CONF=$R/etc/deepidle/deepidle.conf
 MID=$(cat /etc/machine-id)
 say() { printf 'deepidle: %s\n' "$*"; }
