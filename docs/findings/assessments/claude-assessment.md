@@ -710,13 +710,13 @@ PSR2 (static desktop), hardware video decode, idle iGPU (RC6 ≈ 100%), USB (all
 1. **Root shell once:** run `sudo -i`, so each command doesn't add a `sudo` log line (logs are disk writes).
 2. **Logs in RAM:** `mkdir -p /dev/shm/ps && cd /dev/shm/ps`. Copy the results to `~/powershock/logs/` at the very end.
 3. **Idle protocol:** on battery; brightness 30% (raw 57601); 60 Hz; Wi-Fi connected; Bluetooth soft-blocked. Close Firefox, `agy`, extra terminals and the VPN client. **Don't run `powermon`** during these steps: it sends the SSD a command every 2 s and may cause the SMIs (§2.6). Leave one terminal with a **static** prompt. **Hands off** the touchpad and keyboard. Wait 2 minutes before every measurement.
-4. **<serial> 60-second C-state measurement** (lighter than `powermon`):
+4. **Standard 60-second C-state measurement** (lighter than `powermon`):
 
    ```bash
    turbostat -q -S --show Busy%,Pkg%pc2,Pkg%pc3,Pkg%pc6,Pkg%pc8,Pk%pc10,PkgWatt,CorWatt,GFXWatt,SMI -i 10 -n 6 2>&1 | tee -a cstates.txt
    ```
 
-5. **<serial> LTR snapshot:**
+5. **Standard LTR snapshot:**
 
    ```bash
    grep -E 'PMC0:SOUTHPORT_B|PMC0:IOE_PMC|PMC1:SOUTHPORT_E' /sys/kernel/debug/pmc_core/ltr_show | tee -a ltr.txt
@@ -737,7 +737,7 @@ grep . /sys/power/suspend_stats/* /sys/devices/system/cpu/cpuidle/low_power_idle
 
 - **0.1** In `lspci_01_00.0.txt`, `lspci_2c_00.0.txt` and `lspci_2d_00.0.txt`, read the `Latency Tolerance Reporting` block (`Max snoop latency`, `Max no snoop latency`) and `DevCtl2: … LTR+`. These are the BIOS-set ceilings for what each device may report. If a ceiling is tiny, that alone explains a tiny LTR.
 - **0.2** Read `pmc_substate_requirements.txt` against `pmc_substate_live_status_registers.txt`. Every requirement that shows "Required" for the deepest substate but whose live status is 0 is a candidate blocker: the CNVI, TCSS, ACE, NPK, SBR, DISP_VNN, ME and XHCI items you asked about.
-- **0.3** Take one <serial> C-state measurement plus an LTR snapshot (the baseline).
+- **0.3** Take one standard C-state measurement plus an LTR snapshot (the baseline).
 - **0.4** The SMI check: run the C-state measurement **without** `powermon` running and look at `SMI`. Divide by 16 for SMIs per interval. About 0 means the 0.5/s seen in the runs was caused by the monitor.
 
 ### Step 1: ask the power manager why suspend failed (diagnostic, no lasting change)
@@ -942,7 +942,7 @@ echo 100000 > /sys/class/nvme/nvme0/power/pm_qos_latency_tolerance_us
 ### Step 6: measure the winners properly (power, A/B)
 
 1. For each change that survived (say Ethernet ASPM, and maybe PS4), run **idle** and **YouTube** in an ABBA order: baseline, change, change, baseline. Use the same battery range (e.g. 80→60%), the same video at fixed quality with the codec recorded, logs in `/dev/shm`, and a 10 s interval or turbostat-only for idle.
-2. Report watts with an honest uncertainty: per-run <serial> error from 2-minute block means, plus the ±0.3 W wall noise floor shown by your calibration.
+2. Report watts with an honest uncertainty: per-run standard error from 2-minute block means, plus the ±0.3 W wall noise floor shown by your calibration.
 3. Re-run the self-overhead calibration in the *fixed* state (§2.6, item 3).
 
 ### Step 7: re-test suspend
@@ -1021,7 +1021,7 @@ This is **not** part of this plan. When you get there: a udev rule for the Ether
   - Re-run after fixes.
 - **`analyze.py`:**
   - Use the same (corrected or uncorrected) means for slope and intercept.
-  - Add per-run block <serial> errors.
+  - Add per-run block standard errors.
   - Flag order confounds when runs are monotonic in brightness and state of charge.
 
 ---
