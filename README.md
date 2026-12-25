@@ -6,7 +6,6 @@ on short bursts, no extra network or UI latency.
 
 Researched and measured on a **Slimbook Executive 14** (`Executive-14-UC2`, Core Ultra 7 255H "Arrow Lake H",
 BIOS N.1.17GOS11, Kingston NV3 NVMe, Motorcomm YT6801 Ethernet) running **Fedora 45 KDE**, kernel 7.3.
-Measurement tool: [`powershock`](https://github.com/AsierLambarri/powershock).
 
 | On battery | Stock | With deepidle |
 |---|---|---|
@@ -82,7 +81,6 @@ journalctl -b | grep deepidle
 - x86_64, systemd, python3. Secure Boot lockdown blocks `table`, `hpet` and `ssd-ltr` (they are skipped).
 - **Before a BIOS update: uninstall.** Afterwards, the installer re-checks and skips `table` if the table changed.
 - New SSD: `ssd-ltr` skips itself for an untested model.
-- Upgrading from the first, hand-made install ("powershock" names): just run the installer, it replaces it.
 
 ## Adding hardware
 

@@ -53,12 +53,9 @@ detect_ethernet() {
       ETH=${d##*/}; ETH_PORT=$(basename "$(dirname "$(readlink -f "$d")")"); return 0
     fi
   done
-  # chip absent: it may be switched off right now (on battery) by an earlier install
+  # chip absent: it may be switched off right now (on battery) by an earlier deepidle install
   if [ -r /etc/deepidle/deepidle.conf ] && grep -q '^ETH=' /etc/deepidle/deepidle.conf; then
     ETH=$(sed -n 's/^ETH=//p' /etc/deepidle/deepidle.conf); ETH_PORT=$(sed -n 's/^ETH_PORT=//p' /etc/deepidle/deepidle.conf); return 0
-  elif [ -r /usr/local/sbin/powershock-ethernet ]; then
-    ETH=$(sed -n 's/^ETH=\([0-9a-f:.]*\);.*/\1/p' /usr/local/sbin/powershock-ethernet); ETH_PORT=$(sed -n 's/.* RP=\([0-9a-f:.]*\);.*/\1/p' /usr/local/sbin/powershock-ethernet)
-    [ -n "$ETH" ] && [ -n "$ETH_PORT" ] && return 0
   fi
   WHY[ethernet]="no Motorcomm YT6801 Ethernet chip"; return 1
 }
@@ -154,12 +151,11 @@ if ! any_boot && [ -e "$R/boot/loader/entries/$MID-deepidle.conf" ]; then
 fi
 
 # ---- activate (skipped in staging) ----
-legacy_cleanup
 run systemctl daemon-reload
 for s in $DEEPIDLE_SERVICES; do [ -e "$R/etc/systemd/system/$s" ] && run systemctl enable -q "$s"; done
 run udevadm control --reload
 if has modes; then
-  run systemctl try-restart tuned.service tuned-ppd.service; legacy_cleanup_profiles
+  run systemctl try-restart tuned.service tuned-ppd.service
   [ -n "$R" ] || { sleep 3; say "power mode now: $(tuned-adm active 2>/dev/null | sed 's/.*: //')"; }
 fi
 if [ -z "$R" ] && { has hpet || has ssd-ltr || has table; }; then systemctl start deepidle-boot.service || true; fi   # no-op outside the power-fixes entry

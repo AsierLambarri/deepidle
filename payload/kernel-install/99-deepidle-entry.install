@@ -12,7 +12,7 @@ ACPI_CPIO=""; . "$R/etc/deepidle/deepidle.conf"
 MID=$(cat "$R/etc/machine-id"); D="$R/boot/loader/entries"; E="$D/$MID-deepidle.conf"
 [ -d "$D" ] || exit 0
 newest=$(for f in "$D/$MID"-*.conf; do v=${f##*/$MID-}; v=${v%.conf}; echo "$v"; done \
-  | grep -vE '^(deepidle|powershock|acpitest|0-rescue)' | grep -v '~debug' \
+  | grep -vE '^(deepidle|0-rescue)' | grep -v '~debug' \
   | while read -r v; do [ "$COMMAND" = remove ] && [ "$v" = "$KVER" ] && continue; [ -f "$R/boot/vmlinuz-$v" ] && echo "$v"; done \
   | sort -V | tail -1)
 [ -n "$newest" ] || exit 0

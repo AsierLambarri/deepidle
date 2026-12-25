@@ -20,7 +20,7 @@ present() { [ -e $D/$ETH ]; }
 [ "${1:-}" = status ] || { mkdir -p $RUN; exec 9>$RUN/ethernet.lock; flock -w 60 9; }
 case "${1:-}" in
   status|on|off) ;;
-  *) grep -qwE 'deepidle=on|powershock=on' /proc/cmdline || { log "normal boot entry, doing nothing"; exit 0; } ;;
+  *) grep -qw 'deepidle=on' /proc/cmdline || { log "normal boot entry, doing nothing"; exit 0; } ;;
 esac
 
 eth_off() {

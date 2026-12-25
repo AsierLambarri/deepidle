@@ -15,7 +15,7 @@ has() { case " $FEATURES " in *" $1 "*) return 0 ;; esac; return 1; }
 log() { echo "deepidle: $*"; }
 MODE=${1:-boot}
 mkdir -p $RUN
-fixes_boot() { grep -qwE 'deepidle=on|powershock=on' /proc/cmdline; }   # powershock=on: entries made before the rename
+fixes_boot() { grep -qw 'deepidle=on' /proc/cmdline; }
 if [ "$MODE" != status ] && ! fixes_boot; then
   log "normal boot entry (no deepidle=on): doing nothing"; echo stock > $RUN/state; exit 0
 fi
