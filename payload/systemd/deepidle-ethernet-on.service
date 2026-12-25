@@ -1,0 +1,7 @@
+[Unit]
+Description=deepidle: Ethernet on by hand
+Documentation=@REPO_URL@
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/deepidle-ethernet on

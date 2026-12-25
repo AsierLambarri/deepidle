@@ -1,0 +1,2 @@
+# deepidle: when the charger is plugged or unplugged, switch the Ethernet chip accordingly (deepidle-ethernet auto)
+SUBSYSTEM=="power_supply", ACTION=="change", ATTR{type}=="Mains", RUN+="@SYSTEMCTL@ --no-block start deepidle-ethernet-auto.service"

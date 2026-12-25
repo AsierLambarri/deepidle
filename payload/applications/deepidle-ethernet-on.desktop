@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ethernet on
+Comment=Switch the Ethernet on while on battery (it switches off again at the next sleep or charger change)
+Icon=network-wired
+Exec=deepidle-ethernet-switch on
+Terminal=false
+Categories=System;Network;

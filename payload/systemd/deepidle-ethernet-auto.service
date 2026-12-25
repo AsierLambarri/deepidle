@@ -1,0 +1,10 @@
+[Unit]
+Description=deepidle: Ethernet on only with the charger
+Documentation=@REPO_URL@
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/deepidle-ethernet auto
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,60 @@
+#!/bin/bash
+# deepidle-ethernet: the Motorcomm YT6801 Ethernet chip blocks deep idle (package C10) and deep sleep (S0ix) whenever it
+# is switched on: its Linux driver has no runtime power management. So: on with the charger, off on battery and during sleep.
+#   auto       follow the charger (at boot and when the charger is plugged or unplugged)
+#   on / off   switch by hand (deepidle-ethernet-switch, "Ethernet on" launcher)
+#   pre-sleep  off before sleep;  post-wake  on again only if the charger is plugged in
+#   status     show the state (read-only)
+# "off" = the chip is removed from the PCI bus (its port then powers off); "on" = the bus is rescanned.
+# Automatic switching acts only when booted from the "· power fixes" entry; manual on/off work in any entry.
+# Project and undo: @REPO_URL@
+set -u
+CONF=/etc/deepidle/deepidle.conf; RUN=/run/deepidle; D=/sys/bus/pci/devices
+FEATURES=""; ETH=""; ETH_PORT=""
+[ -r $CONF ] && . $CONF
+log() { echo "deepidle-ethernet: $*"; }
+case " $FEATURES " in *" ethernet "*) ;; *) [ "${1:-}" = status ] && echo "Ethernet switching: not enabled on this machine"; exit 0 ;; esac
+BUS=/sys/class/pci_bus/${ETH%:*}
+ac() { local s; for s in /sys/class/power_supply/*; do [ "$(cat "$s/type" 2>/dev/null)" = Mains ] && { cat "$s/online"; return; }; done; echo 1; }
+present() { [ -e $D/$ETH ]; }
+[ "${1:-}" = status ] || { mkdir -p $RUN; exec 9>$RUN/ethernet.lock; flock -w 60 9; }
+case "${1:-}" in
+  status|on|off) ;;
+  *) grep -qwE 'deepidle=on|powershock=on' /proc/cmdline || { log "normal boot entry, doing nothing"; exit 0; } ;;
+esac
+
+eth_off() {
+  present || return 0
+  [ "$(cat $D/$ETH/vendor) $(cat $D/$ETH/device)" = "0x1f0a 0x6801" ] || { log "unexpected device at $ETH, not touching it"; return 1; }
+  local i
+  for i in $(seq 20); do [ -e $D/$ETH/driver ] && break; sleep 0.5; done   # at boot: let the driver finish loading first
+  echo 1 > $D/$ETH/remove
+  for i in $(seq 20); do [ "$(cat $D/$ETH_PORT/power_state)" = D3cold ] && break; sleep 0.25; done
+  log "Ethernet off (port $(cat $D/$ETH_PORT/power_state))"
+}
+eth_on() {
+  present && return 0
+  case "$(cat $D/$ETH_PORT/class 2>/dev/null)" in 0x0604*) ;; *) log "Ethernet port $ETH_PORT not found, not touching it"; return 1 ;; esac
+  local i
+  echo on > $D/$ETH_PORT/power/control
+  for i in $(seq 20); do [ "$(cat $D/$ETH_PORT/power_state)" = D0 ] && break; sleep 0.25; done; sleep 1
+  for i in $(seq 5); do echo 1 > $BUS/rescan; sleep 1; present && break; done
+  for i in $(seq 20); do [ -e $D/$ETH/driver ] && break; sleep 0.5; done
+  echo auto > $D/$ETH_PORT/power/control
+  if [ -e $D/$ETH/driver ]; then log "Ethernet on"; else log "Ethernet did not come back (a restart fixes it)"; return 1; fi
+}
+iface_state() { local n; for n in $D/$ETH/net/*; do [ -e "$n" ] && { echo "${n##*/} $(cat "$n/operstate")"; return; }; done; echo "no interface"; }
+
+case "${1:-}" in
+  auto)
+    for i in 1 2 3; do
+      a=$(ac); [ "$a" = "$(cat $RUN/ac-last 2>/dev/null)" ] && break   # charger state unchanged: leave as is (keeps a manual choice)
+      if [ "$a" = 1 ]; then eth_on; else eth_off; fi; echo "$a" > $RUN/ac-last
+    done ;;
+  on) eth_on ;;
+  off) eth_off ;;
+  pre-sleep) eth_off ;;
+  post-wake) a=$(ac); [ "$a" = 1 ] && eth_on; echo "$a" > $RUN/ac-last ;;
+  status) echo "Ethernet: $(present && echo "on ($(iface_state))" || echo off) | charger: $( [ "$(ac)" = 1 ] && echo plugged || echo unplugged)" ;;
+  *) echo "usage: $0 auto|on|off|pre-sleep|post-wake|status"; exit 2 ;;
+esac

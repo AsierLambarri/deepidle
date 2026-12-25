@@ -1,0 +1,7 @@
+[Unit]
+Description=deepidle: Ethernet off by hand
+Documentation=@REPO_URL@
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/deepidle-ethernet off
